@@ -150,6 +150,8 @@ export enum API_CONSTANTS {
   GIT_PROJECT_CODE_TREE = '/api/git/getProjectCode',
   GIT_PROJECT_BUILD = '/api/git/build',
   GIT_PROJECT_BUILD_STEP_LOGS = '/api/git/build-step-logs',
+  GIT_PROJECT_PULL = '/api/git/pull',
+  GIT_PROJECT_PUSH_GERRIT = '/api/git/pushToGerrit',
 
   // ------------------------------------ resource ------------------------------------
   RESOURCE_SHOW_TREE = '/api/resource/getResourcesTreeData',

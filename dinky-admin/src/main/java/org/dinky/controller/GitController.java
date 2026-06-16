@@ -21,6 +21,7 @@ package org.dinky.controller;
 
 import org.dinky.data.annotations.Log;
 import org.dinky.data.constant.PermissionConstants;
+import org.dinky.data.dto.GerritPushDTO;
 import org.dinky.data.dto.GitProjectDTO;
 import org.dinky.data.dto.GitProjectSortJarDTO;
 import org.dinky.data.dto.TreeNodeDTO;
@@ -292,6 +293,64 @@ public class GitController {
         GitProjectStepSseFactory.build(gitProject, params);
 
         return Result.succeed(Status.GIT_BUILD_SUCCESS);
+    }
+
+    /**
+     * pull git project from remote
+     *
+     * @param id {@link Integer}
+     * @return {@link Result} of {@link Void}
+     */
+    @PutMapping("/pull")
+    @Log(title = "Pull GitProject from remote", businessType = BusinessType.UPDATE)
+    @ApiOperation("Pull GitProject from remote")
+    @ApiImplicitParam(
+            name = "id",
+            value = "id",
+            required = true,
+            dataType = "Integer",
+            paramType = "path",
+            dataTypeClass = Integer.class)
+    @SaCheckPermission(PermissionConstants.REGISTRATION_GIT_PROJECT_EDIT)
+    public Result<Void> pullGitProject(@RequestParam("id") Integer id) {
+        GitProject gitProject = gitProjectService.getById(id);
+        if (gitProject == null) {
+            return Result.failed(Status.GIT_PROJECT_NOT_FOUND);
+        }
+        GitRepository gitRepository = new GitRepository(BeanUtil.copyProperties(gitProject, GitProjectDTO.class));
+        gitRepository.cloneAndPull(gitProject.getName(), gitProject.getBranch());
+        return Result.succeed();
+    }
+
+    /**
+     * push git project changes to Gerrit
+     *
+     * @param gerritPushDTO {@link GerritPushDTO}
+     * @return {@link Result} of {@link String}
+     */
+    @PostMapping("/pushToGerrit")
+    @Log(title = "Push GitProject to Gerrit", businessType = BusinessType.UPDATE)
+    @ApiOperation("Push GitProject to Gerrit")
+    @ApiImplicitParam(
+            name = "gerritPushDTO",
+            value = "GerritPushDTO",
+            required = true,
+            dataType = "GerritPushDTO",
+            paramType = "body",
+            dataTypeClass = GerritPushDTO.class)
+    @SaCheckPermission(PermissionConstants.REGISTRATION_GIT_PROJECT_EDIT)
+    public Result<String> pushGitProjectToGerrit(@Validated @RequestBody GerritPushDTO gerritPushDTO) {
+        GitProject gitProject = gitProjectService.getById(gerritPushDTO.getId());
+        if (gitProject == null) {
+            return Result.failed(Status.GIT_PROJECT_NOT_FOUND);
+        }
+        GitRepository gitRepository = new GitRepository(BeanUtil.copyProperties(gitProject, GitProjectDTO.class));
+        String pushResult = gitRepository.pushToGerrit(
+                gitProject.getName(),
+                gitProject.getBranch(),
+                gerritPushDTO.getCommitMessage(),
+                gerritPushDTO.getTopic());
+        return Result.succeed(pushResult);
     }
 
     /**

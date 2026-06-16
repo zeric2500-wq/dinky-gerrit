@@ -54,7 +54,7 @@ import { GitProject } from '@/types/RegCenter/data.d';
 import { InitGitProjectState } from '@/types/RegCenter/init.d';
 import { GitProjectState } from '@/types/RegCenter/state.d';
 import { l } from '@/utils/intl';
-import { BranchesOutlined, BuildTwoTone } from '@ant-design/icons';
+import { BranchesOutlined, BuildTwoTone, CloudUploadOutlined, SyncOutlined } from '@ant-design/icons';
 import { ActionType, DragSortTable, ProColumns } from '@ant-design/pro-table';
 import { Button, Empty, Popconfirm, Tag } from 'antd';
 import React, { useRef, useState } from 'react';
@@ -122,6 +122,23 @@ const ProjectProTable: React.FC = () => {
       if (result)
         setGitProjectStatus((prevState) => ({ ...prevState, value: value, buildOpen: true }));
     });
+  };
+
+  const handlePull = async (value: Partial<GitProject>) => {
+    await executeAndCallback(async () =>
+      handlePutDataByParams(API_CONSTANTS.GIT_PROJECT_PULL, l('rc.gp.pull'), {
+        id: value.id
+      })
+    );
+  };
+
+  const handlePushToGerrit = async (value: Partial<GitProject>) => {
+    await executeAndCallback(async () =>
+      handleOption(API_CONSTANTS.GIT_PROJECT_PUSH_GERRIT, l('rc.gp.pushGerrit'), {
+        id: value.id,
+        commitMessage: `${l('rc.gp.pushGerrit.defaultMessage')} ${value.name}`
+      })
+    );
   };
 
   /**
@@ -294,6 +311,48 @@ const ProjectProTable: React.FC = () => {
           icon={<ShowCodeTreeIcon />}
           onClick={() => handleShowCodeTree(record)}
         />,
+        <Authorized
+          key={`${record.id}_pull`}
+          path={PermissionConstants.REGISTRATION_GIT_PROJECT_EDIT}
+        >
+          <Popconfirm
+            className={'options-button'}
+            key={`${record.id}_pull`}
+            placement='topRight'
+            title={l('rc.gp.pull')}
+            description={l('rc.gp.pullConfirm')}
+            onConfirm={() => handlePull(record)}
+            okText={l('button.confirm')}
+            cancelText={l('button.cancel')}
+          >
+            <Button
+              title={l('rc.gp.pull')}
+              key={`${record.id}_pullbtn`}
+              icon={<SyncOutlined />}
+            />
+          </Popconfirm>
+        </Authorized>,
+        <Authorized
+          key={`${record.id}_pushGerrit`}
+          path={PermissionConstants.REGISTRATION_GIT_PROJECT_EDIT}
+        >
+          <Popconfirm
+            className={'options-button'}
+            key={`${record.id}_pushGerrit`}
+            placement='topRight'
+            title={l('rc.gp.pushGerrit')}
+            description={l('rc.gp.pushGerritConfirm')}
+            onConfirm={() => handlePushToGerrit(record)}
+            okText={l('button.confirm')}
+            cancelText={l('button.cancel')}
+          >
+            <Button
+              title={l('rc.gp.pushGerrit')}
+              key={`${record.id}_pushGerritbtn`}
+              icon={<CloudUploadOutlined />}
+            />
+          </Popconfirm>
+        </Authorized>,
         <Authorized
           key={`${record.id}_build`}
           path={PermissionConstants.REGISTRATION_GIT_PROJECT_BUILD}
